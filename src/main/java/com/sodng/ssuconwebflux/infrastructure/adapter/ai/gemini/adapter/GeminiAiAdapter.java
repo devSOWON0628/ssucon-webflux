@@ -1,6 +1,7 @@
-package com.sodng.ssuconwebflux.infrastructure.adapter.ai;
+package com.sodng.ssuconwebflux.infrastructure.adapter.ai.gemini.adapter;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.sodng.ssuconwebflux.infrastructure.adapter.ai.AbstractAiAdapter;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.gemini.dto.GeminiStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

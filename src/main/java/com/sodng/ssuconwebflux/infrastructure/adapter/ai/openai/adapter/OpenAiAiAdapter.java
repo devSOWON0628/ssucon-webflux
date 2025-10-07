@@ -1,5 +1,6 @@
-package com.sodng.ssuconwebflux.infrastructure.adapter.ai;
+package com.sodng.ssuconwebflux.infrastructure.adapter.ai.openai.adapter;
 
+import com.sodng.ssuconwebflux.infrastructure.adapter.ai.AbstractAiAdapter;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.openai.dto.OpenAiStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
