@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: ssucon-webflux
+
+ai:
+  openai:
+    api-key: ${openai.api-key}
+    base-url: https://api.openai.com/v1
+    model-name: gpt-4o
+
+  gemini:
+    api-key: ${gemini.api-key}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    model-name: gemini-2.5-flash-lite
+
+# Springdoc OpenAPI (Swagger) Configuration
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html # Swagger UI 경로 설정
+  api-docs:
+    path: /v3/api-docs # OpenAPI JSON/YAML 문서 경로 설정
