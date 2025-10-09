@@ -1,4 +1,4 @@
-package com.sodng.ssuconwebflux.infrastructure.adapter.ai.gemini.dto;
+package com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.gemini.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

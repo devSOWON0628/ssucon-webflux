@@ -6,5 +6,5 @@ public interface AiServicePort {
 
     Flux<String> streamChat(String prompt);
 
-    String getName();
+    String getName(); // llm 이름 가져오는거
 }

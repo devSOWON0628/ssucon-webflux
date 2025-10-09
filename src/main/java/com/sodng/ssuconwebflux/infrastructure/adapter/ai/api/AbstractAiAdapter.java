@@ -1,4 +1,4 @@
-package com.sodng.ssuconwebflux.infrastructure.adapter.ai;
+package com.sodng.ssuconwebflux.infrastructure.adapter.ai.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sodng.ssuconwebflux.application.port.out.AiServicePort;
@@ -12,6 +12,11 @@ public abstract class AbstractAiAdapter implements AiServicePort {
     protected final WebClient webClient;
     protected final ObjectMapper objectMapper;
 
+
+    public AbstractAiAdapter() {
+        this.objectMapper = new ObjectMapper();
+        this.webClient = WebClient.builder().build();
+    }
     public AbstractAiAdapter(WebClient.Builder webClientBuilder, String baseUrl) {
         this.objectMapper = new ObjectMapper();
         this.webClient = webClientBuilder.baseUrl(baseUrl).build();
