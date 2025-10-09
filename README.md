@@ -15,7 +15,7 @@
 *   **API 문서**: Springdoc OpenAPI (Swagger)
 *   **클라우드**: AWS SDK for Bedrock
 
-## 📦 프로젝트 구조 (핵심)
+## 📦 프로젝트 구조
 
 이 프로젝트는 **헥사고날 아키텍처(Ports & Adapters)** 원칙을 따릅니다. 도메인 로직이 외부 기술로부터 독립적으로 유지되며, `Port` 인터페이스를 통해 외부 `Adapter`와 통신합니다.
 
