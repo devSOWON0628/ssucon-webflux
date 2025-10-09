@@ -1,72 +1,81 @@
-# Ssucon Webflux 애플리케이션
+# Ssucon Webflux
 
-이 프로젝트는 AI 통합 채팅 서비스를 시연하는 Spring Webflux 애플리케이션입니다.
+이 프로젝트는 Spring Webflux 기반의 AI 서비스 연동 애플리케이션입니다. 다양한 LLM(Large Language Model) API (OpenAI, Gemini, AWS Bedrock)와의 스트리밍 연동을 지원하며, Webflux의 비동기 및 논블로킹 특성을 활용합니다.
 
-## 주요 기능
+## 🚀 주요 기능
 
-*   실시간 채팅 기능
-*   다중 AI 서비스 (Gemini, OpenAI) 통합
-*   Spring Webflux를 사용한 반응형 프로그래밍
+*   **다양한 LLM 연동**: OpenAI, Google Gemini, AWS Bedrock (Claude, Llama) API 연동
+*   **스트리밍 지원**: Webflux를 이용한 LLM 응답 스트리밍 처리
 
-## 사용 기술
+## 🛠️ 기술 스택
 
-*   Java 17
-*   Spring Boot 3
-*   Spring Webflux
-*   Gradle
-*   Project Reactor
-*   Google Gemini API
-*   OpenAI API
+*   **백엔드**: Spring Webflux, Project Reactor
+*   **언어**: Java 17+
+*   **빌드**: Gradle
+*   **API 문서**: Springdoc OpenAPI (Swagger)
+*   **클라우드**: AWS SDK for Bedrock
 
-## 시작하기
+## 📦 프로젝트 구조 (핵심)
 
-### 전제 조건
+이 프로젝트는 **헥사고날 아키텍처(Ports & Adapters)** 원칙을 따릅니다. 도메인 로직이 외부 기술로부터 독립적으로 유지되며, `Port` 인터페이스를 통해 외부 `Adapter`와 통신합니다.
 
-*   Java Development Kit (JDK) 17 이상
-*   Gradle (선택 사항, 래퍼 포함)
+*   **`application`**: 애플리케이션의 핵심 비즈니스 로직을 담당하는 계층입니다.
+    *   `port.out.AiServicePort`: AI 서비스와의 통신을 위한 **아웃바운드 포트(Outbound Port)** 인터페이스를 정의합니다. `streamChat(String prompt)` 메서드를 통해 LLM 응답을 스트리밍으로 받습니다.
+    *   `service.ChatApplicationService`: 채팅 관련 비즈니스 로직을 처리하며, `AiServicePort`를 통해 AI 서비스와 상호작용합니다.
 
-### 설치
+*   **`infrastructure.adapter.ai`**: 외부 AI 서비스와의 실제 연동 로직을 구현하는 **어댑터(Adapter)** 계층입니다. `AiServicePort` 인터페이스의 구현체들입니다.
+    *   `AiAdapterFactory`: 요청된 AI 공급자(OpenAI, Gemini, Bedrock 등)에 따라 적절한 `AiServicePort` 구현체(어댑터)를 제공합니다.
+    *   `api.gemini.adapter.GeminiAiAdapter`: Gemini API 연동 구현체.
+    *   `api.openai.adapter.OpenAiAiAdapter`: OpenAI API 연동 구현체.
+    *   `bedrock.claude.adapter.BedrockClaudeAiAdapter`: AWS Bedrock Claude 모델 연동 구현체.
+    *   `bedrock.llama.adapter.BedrockLlamaAiAdapter`: AWS Bedrock Llama 모델 연동 구현체.
 
-1.  저장소 복제:
+*   **`presentation.controller.ChatRestController`**: 사용자 요청을 받아 `ChatApplicationService`를 호출하고 응답을 반환하는 **인바운드 어댑터(Inbound Adapter)** 역할을 하는 REST 컨트롤러입니다.
 
-    ```bash
-    git clone https://github.com/your-username/ssucon-webflux.git
-    cd ssucon-webflux
+## ⚙️ 설정 및 실행
+
+1.  **API 키 및 AWS 자격 증명 설정**: `src/main/resources/application.yaml` 파일에 각 AI 서비스의 API 키 및 AWS 자격 증명을 설정합니다.
+
+    ```yaml
+    ai:
+      openai:
+        api-key: <YOUR_OPENAI_API_KEY>
+        base-url: https://api.openai.com/v1
+        model-name: gpt-4o
+
+      gemini:
+        api-key: <YOUR_GEMINI_API_KEY>
+        base-url: https://generativelanguage.googleapis.com/v1beta
+        model-name: gemini-2.5-flash-lite
+      bedrock:
+        claude:
+          model-id: anthropic.claude-3-sonnet-20240229-v1:0
+        llama:
+          model-id: meta.llama3-70b-instruct-v1:0
+    aws:
+      access-key: <YOUR_AWS_ACCESS_KEY>
+      secret-key: <YOUR_AWS_SECRET_KEY>
     ```
 
-2.  프로젝트 빌드:
+2.  **애플리케이션 실행**:
 
     ```bash
-    ./gradlew build
+    ./gradlew bootRun
     ```
 
-### 애플리케이션 실행
+## 🌐 API 사용법
 
-애플리케이션을 실행하려면 다음 명령을 실행하십시오:
+애플리케이션 실행 후, `/swagger-ui.html` 경로에서 Swagger UI에 접근하여 API를 테스트할 수 있습니다.
+
+**예시 API 엔드포인트**: `GET /api/chat/stream`
+
+**cURL 예시**:
 
 ```bash
-./gradlew bootRun
+curl --location \
+  --request GET 'http://localhost:8080/api/chat/stream' \
+  --header 'Accept: text/event-stream' \
+  --get \
+  --data-urlencode 'provider=bedrock-llama' \
+  --data-urlencode 'prompt=한국의 수도는?'
 ```
-
-애플리케이션은 `http://localhost:8080`에서 시작됩니다.
-
-## API 엔드포인트
-
-*   `POST /chat/send`: 채팅 메시지를 보내고 AI 응답을 받습니다.
-
-## 패키지 구조
-
-이 프로젝트는 클린 아키텍처 원칙에서 영감을 받은 계층형 아키텍처를 따릅니다:
-
-*   `application`: 애플리케이션 서비스 및 입출력 포트를 포함합니다.
-*   `domain`: 핵심 비즈니스 로직, 엔티티 및 도메인 서비스를 포함합니다.
-*   `infrastructure`: 외부 인터페이스 (어댑터) 구현 및 인프라 구성을 포함합니다.
-*   `presentation`: API 계층을 위한 REST 컨트롤러 및 DTO를 포함합니다.
-
-## 기여
-
-기여를 환영합니다! 언제든지 풀 리퀘스트를 제출해 주세요.
-
-## 라이선스
-
-이 프로젝트는 MIT 라이선스에 따라 라이선스가 부여됩니다.
