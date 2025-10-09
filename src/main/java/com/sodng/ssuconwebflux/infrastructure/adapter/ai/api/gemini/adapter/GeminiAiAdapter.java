@@ -13,12 +13,7 @@ import reactor.core.publisher.Flux;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Google Gemini API와 연동하는 서비스 구현체.
- * AbstractAiAdapter를 상속하여 WebClient 및 ObjectMapper 초기화 로직을 재사용합니다.
- * Gemini의 채팅 스트리밍 기능을 제공하며, WebClient를 사용하여 비동기적이고 논블로킹 방식으로 통신합니다.
- */
-@Slf4j // Lombok을 사용하여 로거를 자동으로 생성합니다.
+@Slf4j
 @Service("gemini")
 public class GeminiAiAdapter extends AbstractAiAdapter {
 
@@ -56,26 +51,35 @@ public class GeminiAiAdapter extends AbstractAiAdapter {
                 .uri(uriBuilder -> uriBuilder
                         .path("/models/{modelName}:streamGenerateContent")
                         .queryParam("key", geminiApiKey)
-                        .queryParam("alt", "sse")
+                        .queryParam("alt", "sse") // Server-Sent Events 형식으로 응답 요청
                         .build(geminiModelName)
                 )
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestBody)
                 .retrieve()
-                .bodyToFlux(String.class) // 1. API 응답을 원본 문자열 스트림(Flux)으로 받음
-                .doOnNext(rawEvent -> log.info("1. Raw Event Received: {}", rawEvent)) // 각 단계별 로그 추가
-                .flatMap(this::parseAndExtractText); // 5. 파싱 및 텍스트 추출 (이제 호출됩니다)
+                // API 응답 본문을 String 타입의 Flux로 변환합니다.
+                // SSE 스트림에서는 각 이벤트가 별도의 String 객체로 스트림에 발행(emit)됩니다.
+                .bodyToFlux(String.class)
+                // (디버깅용) 스트림을 통해 데이터가 들어올 때마다 로그를 남깁니다.
+                .doOnNext(rawEvent -> log.info("Raw Event Received: {}", rawEvent))
+                // flatMap을 사용하여 각 JSON 문자열 이벤트를 파싱하고, 그 결과로 생성된 새로운 Flux<String>을
+                .flatMap(this::parseAndExtractText);
     }
 
+    /**
+     * Gemini API로부터 받은 SSE 이벤트(JSON 문자열) 하나를 파싱하여
+     * 실제 텍스트 내용만 추출하는 Flux 스트림으로 변환합니다.
+     *
+     * @param jsonString SSE 이벤트로 받은 단일 JSON 데이터 청크
+     * @return 추출된 텍스트를 포함하는 Flux<String>
+     */
     private Flux<String> parseAndExtractText(String jsonString) {
         try {
-            // 1. 전달받은 JSON 문자열 청크(chunk) 하나를 DTO 객체로 파싱합니다.
             GeminiStreamResponse response = objectMapper.readValue(jsonString, GeminiStreamResponse.class);
 
-            // 2. DTO 객체에서부터 시작하여 Flux 스트림을 생성하고 데이터를 추출합니다.
-            return Flux.fromIterable(response.candidates()) // List<Candidate> -> Flux<Candidate>
-                    .flatMap(candidate -> Flux.fromIterable(candidate.content().parts())) // Flux<Candidate> -> Flux<Part>
-                    .map(GeminiStreamResponse.Part::text); // Flux<Part> -> Flux<String>
+            return Flux.fromIterable(response.candidates())
+                    .flatMap(candidate -> Flux.fromIterable(candidate.content().parts()))
+                    .map(GeminiStreamResponse.Part::text);
 
         } catch (JsonProcessingException e) {
             log.error("Failed to parse Gemini stream JSON chunk: {}", jsonString, e);

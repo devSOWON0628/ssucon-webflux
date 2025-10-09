@@ -3,6 +3,7 @@ package com.sodng.ssuconwebflux.infrastructure.adapter.ai.bedrock.claude.adapter
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.bedrock.AbstractBedrockAiAdapter;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.bedrock.claude.dto.BedrockClaudeStreamResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @Service("bedrock-claude")
 public class BedrockClaudeAiAdapter extends AbstractBedrockAiAdapter {
     private final String claudeModelId;
@@ -33,11 +35,8 @@ public class BedrockClaudeAiAdapter extends AbstractBedrockAiAdapter {
 
     @Override
     public Flux<String> streamChat(String prompt) {
-        // Flux.defer()를 사용하여 구독 시점에 작업을 시작하도록 합니다.
-        // 이는 리액티브 스트림의 지연 실행(lazy execution) 원칙을 따릅니다.
         return Flux.defer(() -> {
             try {
-                // 1. 요청 본문을 Map과 ObjectMapper를 사용하여 안전하게 생성합니다.
                 String nativeRequest = createJsonRequest(prompt);
 
                 InvokeModelWithResponseStreamRequest request = InvokeModelWithResponseStreamRequest.builder()
@@ -47,45 +46,35 @@ public class BedrockClaudeAiAdapter extends AbstractBedrockAiAdapter {
                         .body(SdkBytes.fromUtf8String(nativeRequest))
                         .build();
 
-                // 2. Flux.create를 사용하여 AWS SDK의 콜백 기반 비동기 API를 리액티브 스트림으로 변환합니다.
-                //    invokeModelWithResponseStream 메서드는 CompletableFuture<Void>를 반환하므로,
-                StringBuffer stringBuffer = new StringBuffer();
+                // Flux.create(): AWS SDK의 콜백 기반 비동기 API를 Flux 스트림으로 변환(Bridge)합니다.
                 return Flux.<PayloadPart>create(sink -> {
-                            // 3. Response Handler를 정의합니다.
+                            // AWS SDK의 비동기 응답을 처리할 핸들러를 정의합니다.
                             InvokeModelWithResponseStreamResponseHandler handler = InvokeModelWithResponseStreamResponseHandler.builder()
-                                    // onEventStream 콜백에서 실제 이벤트 스트림(Publisher)을 받습니다.
+                                    // onEventStream: AWS로부터 이벤트 스트림(Publisher)을 받으면 호출됩니다.
                                     .onEventStream(publisher -> publisher.subscribe(event -> {
-                                        // 4. 스트림에서 받은 이벤트가 PayloadPart 타입인지 확인합니다.
-                                        //    스트림은 여러 타입의 이벤트를 포함할 수 있으므로, 데이터가 포함된 PayloadPart만 필터링해야 합니다.
+                                        // 스트림 이벤트 중 실제 데이터 조각을 담고 있는 PayloadPart 타입만 필터링합니다.
                                         if (event instanceof PayloadPart) {
-                                            // 5. 타입이 일치하면 sink.next()로 Flux에 방출합니다.
+                                            // 필터링된 데이터 조각을 Flux 스트림으로 방출(emit)합니다.
                                             sink.next((PayloadPart) event);
                                         }
                                     }))
-                                    // 6. 스트림이 완료되거나 에러가 발생하면 Flux도 동일하게 종료시킵니다.
-                                    .onComplete(() -> {
-                                        System.out.println(stringBuffer);
-                                        sink.complete();
-                                    })
+                                    .onComplete(sink::complete)
                                     .onError(sink::error)
                                     .build();
 
-                            // 7. 비동기 작업을 시작합니다.
-                            //    실제 데이터는 위에서 정의한 handler를 통해 비동기적으로 전달됩니다.
+                            // AWS SDK의 비동기 스트리밍 호출을 시작합니다. 결과는 위에서 정의한 핸들러를 통해 비동기적으로 전달됩니다.
                             CompletableFuture<Void> future = bedrockClient.invokeModelWithResponseStream(request, handler);
 
-                            // 8. Flux 구독이 취소되면, 백그라운드 AWS SDK 작업도 취소하도록 설정합니다.
+                            // onDispose: Flux 구독이 취소될 경우, AWS SDK의 비동기 작업도 함께 취소하여 리소스를 정리합니다.
                             sink.onDispose(() -> future.cancel(true));
                         })
-                        // 9. 방출된 PayloadPart를 후처리하는 파이프라인을 연결합니다.
-                        .map(payload -> payload.bytes().asString(StandardCharsets.UTF_8)) // 바이트를 UTF-8 문자열로 변환
-                        .concatMap(it ->
-                                this.parseAndExtractTextDelta(it)
-                                        .doOnNext(stringBuffer::append)
-                        );
+                        // --- 여기서부터는 방출된 데이터를 가공하는 후처리 파이프라인입니다. ---
+                        // map: 데이터 조각(PayloadPart)의 바이트를 UTF-8 문자열로 변환합니다.
+                        .map(payload -> payload.bytes().asString(StandardCharsets.UTF_8))
+                        // concatMap: 변환된 JSON 문자열을 파싱하여 실제 텍스트('delta')를 추출합니다. concatMap을 사용하여 순서를 보장합니다.
+                        .concatMap(this::parseAndExtractTextDelta);
 
             } catch (JsonProcessingException e) {
-                // 요청 JSON 생성 실패 시 에러를 Flux에 전파합니다.
                 return Flux.error(new RuntimeException("Error creating JSON request payload.", e));
             }
         });
@@ -96,6 +85,9 @@ public class BedrockClaudeAiAdapter extends AbstractBedrockAiAdapter {
         return "bedrock-claude";
     }
 
+    /**
+     * Bedrock Claude 모델의 스트리밍 API 형식에 맞는 JSON 요청 본문을 생성합니다.
+     */
     private String createJsonRequest(String prompt) throws JsonProcessingException {
         Map<String, Object> message = Map.of(
                 "role", "user",
@@ -115,13 +107,13 @@ public class BedrockClaudeAiAdapter extends AbstractBedrockAiAdapter {
     private Mono<String> parseAndExtractTextDelta(String jsonChunk) {
         try {
             BedrockClaudeStreamResponse res = objectMapper.readValue(jsonChunk, BedrockClaudeStreamResponse.class);
-            if(res.delta() != null) {
+            if (res.delta() != null && res.delta().text() != null) {
                 return Mono.just(res.delta().text());
             }
             return Mono.empty();
         } catch (JsonProcessingException e) {
-            System.out.println("Error parsing JSON chunk: " + jsonChunk);
+            log.warn("Failed to parse Bedrock stream JSON chunk: {}", jsonChunk, e);
+            return Mono.empty();
         }
-        return Mono.empty();
     }
 }
