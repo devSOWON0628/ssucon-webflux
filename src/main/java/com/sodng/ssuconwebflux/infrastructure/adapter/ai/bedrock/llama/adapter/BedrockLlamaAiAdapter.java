@@ -5,6 +5,7 @@ import com.sodng.ssuconwebflux.infrastructure.adapter.ai.bedrock.AbstractBedrock
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.bedrock.llama.dto.BedrockLlamaStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -35,8 +36,8 @@ public class BedrockLlamaAiAdapter extends AbstractBedrockAiAdapter {
 
         InvokeModelWithResponseStreamRequest request = InvokeModelWithResponseStreamRequest.builder()
                 .modelId(llamaModelId)
-                .contentType("application/json")
-                .accept("application/json")
+                .contentType(MediaType.APPLICATION_JSON_VALUE)
+                .accept(MediaType.APPLICATION_JSON_VALUE)
                 .body(body)
                 .build();
 
