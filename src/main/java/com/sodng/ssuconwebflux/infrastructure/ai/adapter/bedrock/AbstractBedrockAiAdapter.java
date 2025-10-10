@@ -64,7 +64,7 @@ public abstract class AbstractBedrockAiAdapter implements AiServicePort {
      * @return PayloadPart 스트림을 포함하는 Flux
      */
     private Flux<PayloadPart> createFlux(InvokeModelWithResponseStreamRequest request) {
-        return Flux.<PayloadPart>create(emitter -> {
+        return Flux.create(emitter -> {
             // AWS SDK의 스트리밍 응답을 처리할 핸들러 구성
             InvokeModelWithResponseStreamResponseHandler handler = InvokeModelWithResponseStreamResponseHandler.builder()
                 // 이벤트 스트림 수신 시 호출되는 콜백
