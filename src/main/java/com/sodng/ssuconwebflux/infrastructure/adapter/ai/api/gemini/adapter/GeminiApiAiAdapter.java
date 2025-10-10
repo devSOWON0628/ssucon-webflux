@@ -1,7 +1,7 @@
 package com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.gemini.adapter;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.AbstractAiAdapter;
+import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.AbstractApiAiAdapter;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.gemini.dto.GeminiStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,12 +15,12 @@ import java.util.Map;
 
 @Slf4j
 @Service("gemini")
-public class GeminiAiAdapter extends AbstractAiAdapter {
+public class GeminiApiAiAdapter extends AbstractApiAiAdapter {
 
     private final String geminiApiKey;
     private final String geminiModelName;
 
-    public GeminiAiAdapter(WebClient.Builder webClientBuilder,
+    public GeminiApiAiAdapter(WebClient.Builder webClientBuilder,
                          @Value("${ai.gemini.base-url}") String geminiApiBaseUrl,
                          @Value("${ai.gemini.api-key}") String geminiApiKey,
                          @Value("${ai.gemini.model-name}") String geminiModelName) {

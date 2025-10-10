@@ -15,22 +15,47 @@
 *   **API 문서**: Springdoc OpenAPI (Swagger)
 *   **클라우드**: AWS SDK for Bedrock
 
-## 📦 프로젝트 구조
 
-이 프로젝트는 **헥사고날 아키텍처(Ports & Adapters)** 원칙을 따릅니다. 도메인 로직이 외부 기술로부터 독립적으로 유지되며, `Port` 인터페이스를 통해 외부 `Adapter`와 통신합니다.
+## 🧭 AiServicePort와 구현체 구조
 
-*   **`application`**: 애플리케이션의 핵심 비즈니스 로직을 담당하는 계층입니다.
-    *   `port.out.AiServicePort`: AI 서비스와의 통신을 위한 **아웃바운드 포트(Outbound Port)** 인터페이스를 정의합니다. `streamChat(String prompt)` 메서드를 통해 LLM 응답을 스트리밍으로 받습니다.
-    *   `service.ChatApplicationService`: 채팅 관련 비즈니스 로직을 처리하며, `AiServicePort`를 통해 AI 서비스와 상호작용합니다.
+아래 다이어그램은 `AiServicePort` 인터페이스와 구현하는 추상 클래스, 실제 구현체들의 상속/구현 관계를 나타냅니다.
 
-*   **`infrastructure.adapter.ai`**: 외부 AI 서비스와의 실제 연동 로직을 구현하는 **어댑터(Adapter)** 계층입니다. `AiServicePort` 인터페이스의 구현체들입니다.
-    *   `AiAdapterFactory`: 요청된 AI 공급자(OpenAI, Gemini, Bedrock 등)에 따라 적절한 `AiServicePort` 구현체(어댑터)를 제공합니다.
-    *   `api.gemini.adapter.GeminiAiAdapter`: Gemini API 연동 구현체.
-    *   `api.openai.adapter.OpenAiAiAdapter`: OpenAI API 연동 구현체.
-    *   `bedrock.claude.adapter.BedrockClaudeAiAdapter`: AWS Bedrock Claude 모델 연동 구현체.
-    *   `bedrock.llama.adapter.BedrockLlamaAiAdapter`: AWS Bedrock Llama 모델 연동 구현체.
+```mermaid
+classDiagram
+    direction TB
 
-*   **`presentation.controller.ChatRestController`**: 사용자 요청을 받아 `ChatApplicationService`를 호출하고 응답을 반환하는 **인바운드 어댑터(Inbound Adapter)** 역할을 하는 REST 컨트롤러입니다.
+    class AiServicePort {
+      <<interface>>
+      +Flux~String~ streamChat(prompt)
+      +String getName()
+    }
+
+    class AbstractApiAiAdapter {
+      <<abstract>>
+      - WebClient webClient
+      - ObjectMapper objectMapper
+    }
+    class AbstractBedrockAiAdapter {
+      <<abstract>>
+      - BedrockRuntimeAsyncClient bedrockClient
+      - ObjectMapper objectMapper
+    }
+
+    class OpenAiApiAiAdapter
+    class GeminiApiAiAdapter
+    class BedrockClaudeAiAdapter
+    class BedrockLlamaAiAdapter
+
+    AiServicePort <|.. AbstractApiAiAdapter
+    AiServicePort <|.. AbstractBedrockAiAdapter
+
+    AbstractApiAiAdapter <|-- OpenAiApiAiAdapter
+    AbstractApiAiAdapter <|-- GeminiApiAiAdapter
+
+    AbstractBedrockAiAdapter <|-- BedrockClaudeAiAdapter
+    AbstractBedrockAiAdapter <|-- BedrockLlamaAiAdapter
+
+```
 
 ## ⚙️ 설정 및 실행
 

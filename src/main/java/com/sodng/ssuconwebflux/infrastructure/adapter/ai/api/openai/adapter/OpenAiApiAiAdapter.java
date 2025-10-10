@@ -1,6 +1,6 @@
 package com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.openai.adapter;
 
-import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.AbstractAiAdapter;
+import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.AbstractApiAiAdapter;
 import com.sodng.ssuconwebflux.infrastructure.adapter.ai.api.openai.dto.OpenAiStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,17 +19,15 @@ import java.util.Map;
  */
 @Slf4j // Lombok을 사용하여 로거를 자동으로 생성합니다.
 @Service("openai")
-public class OpenAiAiAdapter extends AbstractAiAdapter {
+public class OpenAiApiAiAdapter extends AbstractApiAiAdapter {
 
-    private final String openaiApiKey;
     private final String openaiModelName;
 
-    public OpenAiAiAdapter(WebClient.Builder webClientBuilder,
+    public OpenAiApiAiAdapter(WebClient.Builder webClientBuilder,
                          @Value("${ai.openai.base-url}") String openaiApiBaseUrl,
                          @Value("${ai.openai.api-key}") String openaiApiKey,
                          @Value("${ai.openai.model-name}") String openaiModelName) {
         super(webClientBuilder, openaiApiBaseUrl, openaiApiKey);
-        this.openaiApiKey = openaiApiKey;
         this.openaiModelName = openaiModelName;
     }
 
