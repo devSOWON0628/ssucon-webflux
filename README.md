@@ -26,7 +26,7 @@ classDiagram
 
     class AiServicePort {
       <<interface>>
-      +Flux~String~ streamChat(prompt)
+      +Flux~String~ streamChat(String prompt)
       +String getName()
     }
 
@@ -35,15 +35,23 @@ classDiagram
       - WebClient webClient
       - ObjectMapper objectMapper
     }
+
     class AbstractBedrockAiAdapter {
       <<abstract>>
       - BedrockRuntimeAsyncClient bedrockClient
       - ObjectMapper objectMapper
+      +Flux~String~ streamChat(String prompt)
+      #InvokeModelWithResponseStreamRequest createRequest(String prompt)
+      #Mono~String~ parseAndExtractText(String jsonChunk)
+      #String createJsonRequest(String prompt)
     }
 
     class OpenAiApiAiAdapter
     class GeminiApiAiAdapter
-    class BedrockClaudeAiAdapter
+
+    class BedrockClaudeAiAdapter {
+    }
+
     class BedrockLlamaAiAdapter
 
     AiServicePort <|.. AbstractApiAiAdapter
@@ -55,6 +63,7 @@ classDiagram
     AbstractBedrockAiAdapter <|-- BedrockClaudeAiAdapter
     AbstractBedrockAiAdapter <|-- BedrockLlamaAiAdapter
 
+    BedrockClaudeAiAdapter ..> BedrockClaudeStreamResponse : parses
 ```
 
 ## ⚙️ 설정 및 실행
