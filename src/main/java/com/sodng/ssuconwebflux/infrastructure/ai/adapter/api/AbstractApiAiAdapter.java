@@ -1,7 +1,7 @@
-package com.sodng.ssuconwebflux.infrastructure.adapter.ai.api;
+package com.sodng.ssuconwebflux.infrastructure.ai.adapter.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sodng.ssuconwebflux.application.port.out.AiServicePort;
+import com.sodng.ssuconwebflux.chat.application.port.out.AiServicePort;
 import lombok.Getter;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
