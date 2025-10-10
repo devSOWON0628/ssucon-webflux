@@ -7,22 +7,22 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 
 @Getter
-public abstract class AbstractAiAdapter implements AiServicePort {
+public abstract class AbstractApiAiAdapter implements AiServicePort {
 
     protected final WebClient webClient;
     protected final ObjectMapper objectMapper;
 
 
-    public AbstractAiAdapter() {
+    public AbstractApiAiAdapter() {
         this.objectMapper = new ObjectMapper();
         this.webClient = WebClient.builder().build();
     }
-    public AbstractAiAdapter(WebClient.Builder webClientBuilder, String baseUrl) {
+    public AbstractApiAiAdapter(WebClient.Builder webClientBuilder, String baseUrl) {
         this.objectMapper = new ObjectMapper();
         this.webClient = webClientBuilder.baseUrl(baseUrl).build();
     }
 
-    public AbstractAiAdapter(WebClient.Builder webClientBuilder, String baseUrl, String apiKey) {
+    public AbstractApiAiAdapter(WebClient.Builder webClientBuilder, String baseUrl, String apiKey) {
         this.objectMapper = new ObjectMapper();
         this.webClient = webClientBuilder
                 .baseUrl(baseUrl)
