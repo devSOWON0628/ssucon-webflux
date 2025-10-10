@@ -19,16 +19,27 @@ repositories {
 }
 
 dependencies {
+    // Spring WebFlux
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
-    implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:2.0.4")
+
+    // Springdoc OpenAPI - Swagger UI를 위한 문서화 도구
+    implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.9'
+
+    // AWS Bedrock SDK
     implementation 'software.amazon.awssdk:bedrockruntime:2.26.1'
     implementation 'software.amazon.awssdk:bedrock:2.26.1'
+
+    // Lombok
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'io.projectreactor:reactor-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    runtimeOnly 'io.netty:netty-resolver-dns-native-macos:4.1.104.Final:osx-aarch_64'
+
+    // 테스트 관련 의존성 (현재 사용 X)
+//    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+//    testImplementation 'io.projectreactor:reactor-test'
+//    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // OS와 아키텍처 확인을 위한 시스템 프로퍼티
+    implementation 'io.netty:netty-resolver-dns-native-macos:4.1.104.Final:osx-aarch_64'
 }
 
 tasks.named('test') {
