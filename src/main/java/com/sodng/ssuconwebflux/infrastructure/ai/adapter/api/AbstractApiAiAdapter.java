@@ -24,10 +24,4 @@ public abstract class AbstractApiAiAdapter implements AiServicePort {
                 .defaultHeader("Authorization", "Bearer " + apiKey)
                 .build();
     }
-
-    @Override
-    public abstract Flux<String> streamChat(String prompt);
-
-    @Override
-    public abstract String getName();
 }

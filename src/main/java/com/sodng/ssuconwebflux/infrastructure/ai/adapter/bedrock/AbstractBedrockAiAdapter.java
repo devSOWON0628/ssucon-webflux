@@ -52,10 +52,18 @@ public abstract class AbstractBedrockAiAdapter implements AiServicePort {
         this.objectMapper = new ObjectMapper();
     }
 
+    /**
+     * llm에 요청하는 sdk request 객체를 생성하는 메서드
+     * @param prompt
+     * @return
+     * @throws JsonProcessingException
+     */
     protected abstract InvokeModelWithResponseStreamRequest createRequest(String prompt) throws JsonProcessingException;
 
+    // llm응답에서 텍스트 추출 메서드
     protected abstract Mono<String> parseAndExtractText(String jsonChunk);
 
+    // llm에 요청하는 json request body 생성 메서드
     protected abstract String createJsonRequest(String prompt);
 
     /**
